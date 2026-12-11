@@ -49,7 +49,20 @@ Activating option named "Solid Color" you remove a background blur (with album a
 - Dark _(Default)_ and Light Theme
 - Vibrant Theme _(background color corresponding with album art music)_
 
--------
+### 🎨 Custom CSS
+
+Want to customize your player even further?
+
+You can use your own CSS stylesheet to change the appearance of the Music Player Overlay. Simply host your CSS file online and provide its public URL in the overlay configuration.
+
+Check out the [Custom CSS Documentation](docs/CUSTOM_CSS.md) for a complete guide, including:
+- HTML structure and available selectors.
+- CSS classes, IDs and modifiers.
+- CSS variables.
+- Practical customization examples.
+
+> [!TIP]
+> The documentation is available in five languages: Portuguese, English, Spanish, Japanese and Korean.
 
 ## 💾 How to use
 [Click here to configure](https://music-widget.netlify.app/).
