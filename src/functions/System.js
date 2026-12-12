@@ -1,3 +1,4 @@
+
 import { GetAlbumCoverAnimated, ResolveMetadata } from './ResolveMetadata';
 import { IsEmpty, GetURLParams, NormalizeMetadata } from './Utils';
 import { io } from 'socket.io-client';
@@ -34,6 +35,14 @@ export function IsValidCover(url) {
 }
 
 
+function ParseBoolean(value) {
+  if (typeof value === 'string')
+    return ['true', '1', 'yes', 'playing'].includes(value.trim().toLowerCase());
+
+  return value === true || value === 1;
+}
+
+
 function UpdatePlayerData(data) {
   if (!data || data.error) return null;
 
@@ -51,15 +60,15 @@ function UpdatePlayerData(data) {
     ? `${source}|${track.id}`
     : `${source}|${artist.trim().toLowerCase()}|${title.trim().toLowerCase()}`;
 
-  const elapsed = Number(data.progress) || 0;
-  const total = Number(track.duration) || 0;
+  const elapsed = Math.max(0, Number(data.progress) || 0);
+  const total = Math.max(0, Number(track.duration) || 0);
 
   return {
     _id: trackId,
-    isPlaying: Boolean(data.is_playing),
+    isPlaying: ParseBoolean(data.is_playing),
     title, artist,
     album: track.album?.name || '',
-    albumCover: track.album?.image || '',
+    albumCover: IsValidCover(track.album?.image) ? track.album.image : null,
     albumAnimatedCover: null,
     duration: {
       elapsed,
@@ -79,7 +88,7 @@ function GetData(debug = false) {
 
     socket?.on('connect', () => console.log('Connected to Ornidget Listener'));
     socket?.on('reconnect', attempt => console.log(`Successfully reconnected after ${attempt} attempts.`));
-    socket?.on('disconnect', () => console.log('Disconnected to Ornidget Listener... Reconnecting...'));
+    socket?.on('disconnect', () => console.log('Disconnected from Ornidget Listener... Reconnecting...'));
     socket?.on('connect_error', err => console.error('Connection error:', err.message));
     socket?.on('reconnect_failed', () => console.error('Reconnect failed!'));
     socket?.on('reconnect_attempt', attempt => console.log(`Reconnect attempt #${attempt}`));
@@ -95,43 +104,149 @@ function GetData(debug = false) {
   }
 }
 
+
 export default {
   id: 'universal',
   icon: null,
-  
+
   connect({ onConnect, onDisconnect, onData }) {
     const socket = GetData();
-  
+
+    if (socket?.error) return;
+
     let activeTrackId = null;
-  
+    let metadataKey = null;
+    let requestVersion = 0;
+
+    let clock = {
+      elapsed: 0,
+      total: 0,
+      isPlaying: false,
+      updatedAt: Date.now(),
+      lastSecond: -1
+    };
+
+    const getElapsed = () => {
+      if (!clock.isPlaying)
+        return clock.elapsed;
+
+      const elapsed = clock.elapsed +
+        (Date.now() - clock.updatedAt) / 1000;
+
+      return clock.total > 0
+        ? Math.min(elapsed, clock.total)
+        : elapsed;
+    };
+
     const handleConnect = () => onConnect?.();
     const handleDisconnect = () => onDisconnect?.();
-  
+
+    const handleClock = () => {
+      if (!clock.isPlaying) return;
+
+      const elapsed = getElapsed();
+      const second = Math.floor(elapsed);
+
+      if (second === clock.lastSecond) return;
+
+      clock.lastSecond = second;
+
+      onData?.(current => {
+        if (!current || current._id !== activeTrackId)
+          return current;
+
+        const total = clock.total;
+
+        return {
+          ...current,
+          duration: {
+            ...current.duration,
+            elapsed: second,
+            remaining: Math.max(0, total - second),
+            total
+          }
+        };
+      });
+
+      if (clock.total > 0 && elapsed >= clock.total)
+        clock.isPlaying = false;
+    };
+
+    const timer = setInterval(handleClock, 250);
+
     const handleStateUpdate = state => {
       const data = UpdatePlayerData(state);
-  
+
       if (!data) return;
-  
+
       const trackChanged = data._id !== activeTrackId;
-  
-      if (trackChanged)
+
+      const nextMetadataKey = [
+        data._id,
+        data.title,
+        data.artist,
+        data.album
+      ].join('|');
+
+      const metadataChanged = nextMetadataKey !== metadataKey;
+
+      if (trackChanged) {
         activeTrackId = data._id;
-  
+        metadataKey = null;
+        requestVersion++;
+      }
+
+      if (metadataChanged) {
+        metadataKey = nextMetadataKey;
+        requestVersion++;
+      }
+
+      const version = requestVersion;
       const trackId = data._id;
-      const stillCurrent = () => activeTrackId === trackId;
-  
+
+      const stillCurrent = () =>
+        activeTrackId === trackId &&
+        requestVersion === version;
+
+      const incomingElapsed = data.duration.elapsed;
+      const estimatedElapsed = trackChanged ? incomingElapsed : getElapsed();
+
+      const elapsed = trackChanged || !data.isPlaying
+        ? incomingElapsed
+        : Math.abs(incomingElapsed - estimatedElapsed) > 2
+          ? incomingElapsed
+          : Math.max(incomingElapsed, estimatedElapsed);
+
+      clock = {
+        elapsed,
+        total: data.duration.total,
+        isPlaying: data.isPlaying,
+        updatedAt: Date.now(),
+        lastSecond: Math.floor(elapsed)
+      };
+
+      data.duration = {
+        elapsed: Math.floor(elapsed),
+        remaining: Math.max(0, data.duration.total - Math.floor(elapsed)),
+        total: data.duration.total
+      };
+
+      if (data.duration.total > 0 && elapsed >= data.duration.total)
+        clock.isPlaying = false;
+
       onData?.(current => {
         if (!stillCurrent()) return current;
-  
+
         const isNewTrack = current?._id !== trackId;
-  
+
         const next = {
           ...current, ...data,
-          albumCover: isNewTrack ? data?.albumCover : current?.albumCover,
+          albumCover: data.albumCover ||
+            (isNewTrack ? null : current?.albumCover),
           albumAnimatedCover: isNewTrack
             ? null : current?.albumAnimatedCover
         };
-  
+
         const sameMetadata =
           current?._id === next?._id &&
           current?.title === next?.title &&
@@ -139,95 +254,88 @@ export default {
           current?.album === next?.album &&
           current?.albumCover === next?.albumCover &&
           current?.albumAnimatedCover === next?.albumAnimatedCover;
-  
+
         const samePlaybackState =
           current?.isPlaying === next?.isPlaying &&
           current?.duration?.elapsed === next?.duration?.elapsed &&
           current?.duration?.remaining === next?.duration?.remaining &&
           current?.duration?.total === next?.duration?.total;
-  
+
         return sameMetadata && samePlaybackState
           ? current : next;
       });
 
-      if (!trackChanged) return;
-  
+      if (!metadataChanged) return;
+
       const applyMetadata = update => {
         if (!stillCurrent()) return;
-  
+
         onData?.(current => {
           if (!stillCurrent() || current?._id !== trackId)
             return current;
-  
+
           return { ...current, ...update }
-        })
+        });
       };
-  
+
       Promise.resolve()
         .then(() => ResolveMetadata(data.artist, data.title))
-        .then(metadata => {
+        .then(async metadata => {
           if (!metadata || !stillCurrent()) return;
-  
+
+          const title = metadata?.title || data?.title;
+          const artist = metadata?.artist || data?.artist;
+          const album = metadata?.album || data?.album;
+
           const update = {
-            title: metadata?.title || data?.title,
-            artist: metadata?.artist || data?.artist
+            title,
+            artist,
+            album
           };
-  
+
           if (IsValidCover(metadata.albumCover))
-            update.albumCover = metadata?.albumCover;
-  
-          applyMetadata(update)
-        })
-        .catch(error => {
-          console.error('ResolveMetadata error:', error);
-        });
-  
-      Promise.resolve()
-        .then(() =>
-          GetAlbumCoverAnimated(data?.title, data?.artist, data?.album)
-        )
-        .then(async response => {
+            update.albumCover = metadata.albumCover;
+
+          applyMetadata(update);
+
+          let response = await GetAlbumCoverAnimated(
+            title,
+            artist,
+            album
+          );
+
           if (!stillCurrent()) return;
-  
-          if (!response?.animated) {
-            const metadata = await ResolveMetadata(
-              data.artist, data.title
-            );
-  
-            if (!stillCurrent()) return;
-  
-            const title = metadata?.title || data?.title;
-            const artist = metadata?.artist || data?.artist;
-            const album = metadata?.album || data?.album;
-  
-            if (title?.toLowerCase() !== data.title?.toLowerCase() ||
-                artist?.toLowerCase() !== data.artist?.toLowerCase() || 
-                album ?.toLowerCase() !== data.album?.toLowerCase())
-              response = await GetAlbumCoverAnimated(title, artist, album);
-          }
-  
-          if (!response?.animated || !stillCurrent())
+
+          if (!response?.animated)
             return;
-  
-          applyMetadata({ albumAnimatedCover: response.animated })
+
+          applyMetadata({
+            albumAnimatedCover: response.animated
+          });
         })
         .catch(error => {
-          console.error('GetAlbumCoverAnimated error:', error)
+          console.error('Metadata resolution error:', error);
         });
     };
-  
+
     socket?.on('connect', handleConnect);
     socket?.on('disconnect', handleDisconnect);
     socket?.on('state-update', handleStateUpdate);
     socket?.connect();
-  
+
     return () => {
       socket?.off('connect', handleConnect);
       socket?.off('disconnect', handleDisconnect);
       socket?.off('state-update', handleStateUpdate);
-  
+
+      clearInterval(timer);
+
       activeTrackId = null;
-  
+      metadataKey = null;
+      requestVersion++;
+
+      clock.isPlaying = false;
+
       if (socket?.connected)
         socket.disconnect();
     }
