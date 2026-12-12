@@ -69,7 +69,7 @@ limitar o alcance de uma regra, combine o seletor do elemento com o
 seletor da raiz do player:
 
 ``` css
-[class*="_music_player_"] [class*="_music_album_art_"] {
+main[class*="_music_player_"] [class*="_music_album_art_"] {
     border-radius: 12px;
 }
 ```
@@ -105,7 +105,7 @@ Player principal
   -----------------------------------------------------------------------------------
   Seletor estável                                 Função
   ----------------------------------------------- -----------------------------------
-  `[class*="_music_player_"]`                     Raiz do player principal.
+  `main[class*="_music_player_"]`                 Raiz do player principal.
 
   `[class*="_music_player_compact_"]`             Raiz da variante compacta.
 
@@ -166,12 +166,12 @@ completos gerados:
 Exemplo:
 
 ``` css
-[class*="_music_player_"] [id*="_music_title_"] {
+main[class*="_music_player_"] [id*="_music_title_"] {
     font-size: 1.25rem;
     font-weight: 700;
 }
 
-[class*="_music_player_"] [id*="_music_artist_"] {
+main[class*="_music_player_"] [id*="_music_artist_"] {
     opacity: 0.8;
 }
 ```
@@ -186,12 +186,12 @@ Para selecionar um modificador, use o mesmo padrão:
 
 ``` css
 /* Player com modificador de layout completo */
-[class*="_music_player_"][class*="_full_"] {
+main[class*="_music_player_"][class*="_full_"] {
     /* suas regras */
 }
 
 /* Player com tema transparente */
-[class*="_music_player_"][class*="_transparent_"] {
+main[class*="_music_player_"][class*="_transparent_"] {
     /* suas regras */
 }
 ```
@@ -313,7 +313,7 @@ do player:
 Exemplo de personalização:
 
 ``` css
-[class*="_music_player_"] {
+main[class*="_music_player_"] {
     --font-family: "Manrope", sans-serif;
     --background-color: 18, 18, 22;
     --background-pallete-2nd: 35, 35, 42;
@@ -337,7 +337,7 @@ implementação atual.
 ### Arredondar a capa
 
 ``` css
-[class*="_music_player_"] [class*="_music_album_art_"] {
+main[class*="_music_player_"] [class*="_music_album_art_"] {
     border-radius: 14px;
     overflow: hidden;
 }
@@ -346,13 +346,13 @@ implementação atual.
 ### Alterar título e artista
 
 ``` css
-[class*="_music_player_"] [id*="_music_title_"] {
+main[class*="_music_player_"] [id*="_music_title_"] {
     color: #ffffff;
     font-size: 1.2rem;
     font-weight: 700;
 }
 
-[class*="_music_player_"] [id*="_music_artist_"] {
+main[class*="_music_player_"] [id*="_music_artist_"] {
     color: #b8c4d0;
     font-size: 0.95rem;
 }
@@ -361,11 +361,11 @@ implementação atual.
 ### Personalizar a barra de progresso
 
 ``` css
-[class*="_music_player_"] [class*="_music_progress_bar_"] {
+main[class*="_music_player_"] [class*="_music_progress_bar_"] {
     border-radius: 999px;
 }
 
-[class*="_music_player_"] [class*="_music_progress_bar_fill_"] {
+main[class*="_music_player_"] [class*="_music_progress_bar_fill_"] {
     background: #58baff;
     border-radius: 999px;
 }
@@ -374,11 +374,11 @@ implementação atual.
 ### Aplicar regras apenas ao layout de cartão
 
 ``` css
-[class*="_music_player_"][class*="_card_"] {
+main[class*="_music_player_"][class*="_card_"] {
     --radius: 16px;
 }
 
-[class*="_music_player_"][class*="_card_"] [class*="_player_content_"] {
+main[class*="_music_player_"][class*="_card_"] [class*="_player_content_"] {
     padding: 16px;
 }
 ```
@@ -387,7 +387,7 @@ implementação atual.
 
 -   Prefira `[class*="..."]` e `[id*="..."]` para os nomes documentados.
     Não copie sufixos gerados do HTML inspecionado.
--   Combine o seletor do elemento com `[class*="_music_player_"]` para
+-   Combine o seletor do elemento com `main[class*="_music_player_"]` para
     limitar o alcance das regras.
 -   Evite seletores genéricos como `[class*="_art_"]`, que podem atingir
     elementos não relacionados.
@@ -464,7 +464,7 @@ limit a rule's scope, combine the element selector with the player root
 selector:
 
 ``` css
-[class*="_music_player_"] [class*="_music_album_art_"] {
+main[class*="_music_player_"] [class*="_music_album_art_"] {
     border-radius: 12px;
 }
 ```
@@ -499,7 +499,7 @@ Main player
   -----------------------------------------------------------------------------------
   Stable selector                                 Purpose
   ----------------------------------------------- -----------------------------------
-  `[class*="_music_player_"]`                     Main player root.
+  `main[class*="_music_player_"]`                 Main player root.
 
   `[class*="_music_player_compact_"]`             Compact player root.
 
@@ -559,12 +559,12 @@ identifiers:
 Example:
 
 ``` css
-[class*="_music_player_"] [id*="_music_title_"] {
+main[class*="_music_player_"] [id*="_music_title_"] {
     font-size: 1.25rem;
     font-weight: 700;
 }
 
-[class*="_music_player_"] [id*="_music_artist_"] {
+main[class*="_music_player_"] [id*="_music_artist_"] {
     opacity: 0.8;
 }
 ```
@@ -579,12 +579,12 @@ To select a modifier, use the same pattern:
 
 ``` css
 /* Player with the full layout modifier */
-[class*="_music_player_"][class*="_full_"] {
+main[class*="_music_player_"][class*="_full_"] {
     /* your rules */
 }
 
 /* Player with the transparent theme */
-[class*="_music_player_"][class*="_transparent_"] {
+main[class*="_music_player_"][class*="_transparent_"] {
     /* your rules */
 }
 ```
@@ -702,7 +702,7 @@ The stylesheet defines the following variables in the player roots:
 Customization example:
 
 ``` css
-[class*="_music_player_"] {
+main[class*="_music_player_"] {
     --font-family: "Manrope", sans-serif;
     --background-color: 18, 18, 22;
     --background-pallete-2nd: 35, 35, 42;
@@ -726,7 +726,7 @@ that it is.
 ### Round the album art
 
 ``` css
-[class*="_music_player_"] [class*="_music_album_art_"] {
+main[class*="_music_player_"] [class*="_music_album_art_"] {
     border-radius: 14px;
     overflow: hidden;
 }
@@ -735,13 +735,13 @@ that it is.
 ### Change the title and artist
 
 ``` css
-[class*="_music_player_"] [id*="_music_title_"] {
+main[class*="_music_player_"] [id*="_music_title_"] {
     color: #ffffff;
     font-size: 1.2rem;
     font-weight: 700;
 }
 
-[class*="_music_player_"] [id*="_music_artist_"] {
+main[class*="_music_player_"] [id*="_music_artist_"] {
     color: #b8c4d0;
     font-size: 0.95rem;
 }
@@ -750,11 +750,11 @@ that it is.
 ### Customize the progress bar
 
 ``` css
-[class*="_music_player_"] [class*="_music_progress_bar_"] {
+main[class*="_music_player_"] [class*="_music_progress_bar_"] {
     border-radius: 999px;
 }
 
-[class*="_music_player_"] [class*="_music_progress_bar_fill_"] {
+main[class*="_music_player_"] [class*="_music_progress_bar_fill_"] {
     background: #58baff;
     border-radius: 999px;
 }
@@ -763,11 +763,11 @@ that it is.
 ### Apply rules only to the card layout
 
 ``` css
-[class*="_music_player_"][class*="_card_"] {
+main[class*="_music_player_"][class*="_card_"] {
     --radius: 16px;
 }
 
-[class*="_music_player_"][class*="_card_"] [class*="_player_content_"] {
+main[class*="_music_player_"][class*="_card_"] [class*="_player_content_"] {
     padding: 16px;
 }
 ```
@@ -776,7 +776,7 @@ that it is.
 
 -   Prefer `[class*="..."]` and `[id*="..."]` for the documented names.
     Do not copy generated suffixes from inspected HTML.
--   Combine the element selector with `[class*="_music_player_"]` to
+-   Combine the element selector with `main[class*="_music_player_"]` to
     limit the scope of your rules.
 -   Avoid generic selectors such as `[class*="_art_"]`, which may affect
     unrelated elements.
@@ -857,7 +857,7 @@ aquí. Para limitar el alcance de una regla, combina el selector del
 elemento con el selector de la raíz del reproductor:
 
 ``` css
-[class*="_music_player_"] [class*="_music_album_art_"] {
+main[class*="_music_player_"] [class*="_music_album_art_"] {
     border-radius: 12px;
 }
 ```
@@ -892,7 +892,7 @@ Reproductor principal
   -----------------------------------------------------------------------------------
   Selector estable                                Función
   ----------------------------------------------- -----------------------------------
-  `[class*="_music_player_"]`                     Raíz del reproductor principal.
+  `main[class*="_music_player_"]`                 Raíz del reproductor principal.
 
   `[class*="_music_player_compact_"]`             Raíz de la variante compacta.
 
@@ -957,12 +957,12 @@ completos generados:
 Ejemplo:
 
 ``` css
-[class*="_music_player_"] [id*="_music_title_"] {
+main[class*="_music_player_"] [id*="_music_title_"] {
     font-size: 1.25rem;
     font-weight: 700;
 }
 
-[class*="_music_player_"] [id*="_music_artist_"] {
+main[class*="_music_player_"] [id*="_music_artist_"] {
     opacity: 0.8;
 }
 ```
@@ -977,12 +977,12 @@ Para seleccionar un modificador, utiliza el mismo patrón:
 
 ``` css
 /* Reproductor con el modificador de diseño completo */
-[class*="_music_player_"][class*="_full_"] {
+main[class*="_music_player_"][class*="_full_"] {
     /* tus reglas */
 }
 
 /* Reproductor con el tema transparente */
-[class*="_music_player_"][class*="_transparent_"] {
+main[class*="_music_player_"][class*="_transparent_"] {
     /* tus reglas */
 }
 ```
@@ -1111,7 +1111,7 @@ reproductor:
 Ejemplo de personalización:
 
 ``` css
-[class*="_music_player_"] {
+main[class*="_music_player_"] {
     --font-family: "Manrope", sans-serif;
     --background-color: 18, 18, 22;
     --background-pallete-2nd: 35, 35, 42;
@@ -1135,7 +1135,7 @@ confirmar la implementación actual.
 ### Redondear la portada
 
 ``` css
-[class*="_music_player_"] [class*="_music_album_art_"] {
+main[class*="_music_player_"] [class*="_music_album_art_"] {
     border-radius: 14px;
     overflow: hidden;
 }
@@ -1144,13 +1144,13 @@ confirmar la implementación actual.
 ### Cambiar el título y el artista
 
 ``` css
-[class*="_music_player_"] [id*="_music_title_"] {
+main[class*="_music_player_"] [id*="_music_title_"] {
     color: #ffffff;
     font-size: 1.2rem;
     font-weight: 700;
 }
 
-[class*="_music_player_"] [id*="_music_artist_"] {
+main[class*="_music_player_"] [id*="_music_artist_"] {
     color: #b8c4d0;
     font-size: 0.95rem;
 }
@@ -1159,11 +1159,11 @@ confirmar la implementación actual.
 ### Personalizar la barra de progreso
 
 ``` css
-[class*="_music_player_"] [class*="_music_progress_bar_"] {
+main[class*="_music_player_"] [class*="_music_progress_bar_"] {
     border-radius: 999px;
 }
 
-[class*="_music_player_"] [class*="_music_progress_bar_fill_"] {
+main[class*="_music_player_"] [class*="_music_progress_bar_fill_"] {
     background: #58baff;
     border-radius: 999px;
 }
@@ -1172,11 +1172,11 @@ confirmar la implementación actual.
 ### Aplicar reglas solo al diseño de tarjeta
 
 ``` css
-[class*="_music_player_"][class*="_card_"] {
+main[class*="_music_player_"][class*="_card_"] {
     --radius: 16px;
 }
 
-[class*="_music_player_"][class*="_card_"] [class*="_player_content_"] {
+main[class*="_music_player_"][class*="_card_"] [class*="_player_content_"] {
     padding: 16px;
 }
 ```
@@ -1186,7 +1186,7 @@ confirmar la implementación actual.
 -   Prioriza `[class*="..."]` y `[id*="..."]` para los nombres
     documentados. No copies los sufijos generados del HTML
     inspeccionado.
--   Combina el selector del elemento con `[class*="_music_player_"]`
+-   Combina el selector del elemento con `main[class*="_music_player_"]`
     para limitar el alcance de tus reglas.
 -   Evita selectores genéricos como `[class*="_art_"]`, que podrían
     afectar a elementos no relacionados.
@@ -1258,7 +1258,7 @@ HTML
 を使用してください。ルールの適用範囲を限定するには、要素のセレクターとプレーヤーのルートセレクターを組み合わせます。
 
 ``` css
-[class*="_music_player_"] [class*="_music_album_art_"] {
+main[class*="_music_player_"] [class*="_music_album_art_"] {
     border-radius: 12px;
 }
 ```
@@ -1292,7 +1292,7 @@ HTML
   ------------------------------------------------------------------------------------------------
   安定したセレクター                              役割
   ----------------------------------------------- ------------------------------------------------
-  `[class*="_music_player_"]`                     メインプレーヤーのルート。
+  `main[class*="_music_player_"]`                 メインプレーヤーのルート。
 
   `[class*="_music_player_compact_"]`             コンパクト版プレーヤーのルート。
 
@@ -1347,12 +1347,12 @@ HTML
 例:
 
 ``` css
-[class*="_music_player_"] [id*="_music_title_"] {
+main[class*="_music_player_"] [id*="_music_title_"] {
     font-size: 1.25rem;
     font-weight: 700;
 }
 
-[class*="_music_player_"] [id*="_music_artist_"] {
+main[class*="_music_player_"] [id*="_music_artist_"] {
     opacity: 0.8;
 }
 ```
@@ -1366,12 +1366,12 @@ HTML
 
 ``` css
 /* フルレイアウトの修飾クラスを持つプレーヤー */
-[class*="_music_player_"][class*="_full_"] {
+main[class*="_music_player_"][class*="_full_"] {
     /* カスタムルール */
 }
 
 /* 透明テーマのプレーヤー */
-[class*="_music_player_"][class*="_transparent_"] {
+main[class*="_music_player_"][class*="_transparent_"] {
     /* カスタムルール */
 }
 ```
@@ -1466,7 +1466,7 @@ HTML
 カスタマイズ例:
 
 ``` css
-[class*="_music_player_"] {
+main[class*="_music_player_"] {
     --font-family: "Manrope", sans-serif;
     --background-color: 18, 18, 22;
     --background-pallete-2nd: 35, 35, 42;
@@ -1487,7 +1487,7 @@ CSS はプログレスバーの進捗部分を制御するために `--progress`
 ### アルバムアートの角を丸くする
 
 ``` css
-[class*="_music_player_"] [class*="_music_album_art_"] {
+main[class*="_music_player_"] [class*="_music_album_art_"] {
     border-radius: 14px;
     overflow: hidden;
 }
@@ -1496,13 +1496,13 @@ CSS はプログレスバーの進捗部分を制御するために `--progress`
 ### タイトルとアーティストを変更する
 
 ``` css
-[class*="_music_player_"] [id*="_music_title_"] {
+main[class*="_music_player_"] [id*="_music_title_"] {
     color: #ffffff;
     font-size: 1.2rem;
     font-weight: 700;
 }
 
-[class*="_music_player_"] [id*="_music_artist_"] {
+main[class*="_music_player_"] [id*="_music_artist_"] {
     color: #b8c4d0;
     font-size: 0.95rem;
 }
@@ -1511,11 +1511,11 @@ CSS はプログレスバーの進捗部分を制御するために `--progress`
 ### プログレスバーをカスタマイズする
 
 ``` css
-[class*="_music_player_"] [class*="_music_progress_bar_"] {
+main[class*="_music_player_"] [class*="_music_progress_bar_"] {
     border-radius: 999px;
 }
 
-[class*="_music_player_"] [class*="_music_progress_bar_fill_"] {
+main[class*="_music_player_"] [class*="_music_progress_bar_fill_"] {
     background: #58baff;
     border-radius: 999px;
 }
@@ -1524,11 +1524,11 @@ CSS はプログレスバーの進捗部分を制御するために `--progress`
 ### カードレイアウトだけにルールを適用する
 
 ``` css
-[class*="_music_player_"][class*="_card_"] {
+main[class*="_music_player_"][class*="_card_"] {
     --radius: 16px;
 }
 
-[class*="_music_player_"][class*="_card_"] [class*="_player_content_"] {
+main[class*="_music_player_"][class*="_card_"] [class*="_player_content_"] {
     padding: 16px;
 }
 ```
@@ -1538,7 +1538,7 @@ CSS はプログレスバーの進捗部分を制御するために `--progress`
 -   ドキュメントに記載された名前には `[class*="..."]` と `[id*="..."]`
     を使用してください。調査した HTML
     から自動生成された接尾辞をコピーしないでください。
--   要素のセレクターと `[class*="_music_player_"]`
+-   要素のセレクターと `main[class*="_music_player_"]`
     を組み合わせ、ルールの適用範囲を限定してください。
 -   `[class*="_art_"]`
     のような汎用的なセレクターは、無関係な要素にも適用される可能性があるため避けてください。
@@ -1612,7 +1612,7 @@ HTML 클래스에는 빌드 과정에서 자동 생성된 접미사가 붙습니
 됩니다.
 
 ``` css
-[class*="_music_player_"] [class*="_music_album_art_"] {
+main[class*="_music_player_"] [class*="_music_album_art_"] {
     border-radius: 12px;
 }
 ```
@@ -1647,7 +1647,7 @@ HTML 클래스에는 빌드 과정에서 자동 생성된 접미사가 붙습니
   -----------------------------------------------------------------------------------
   안정적인 선택자                                 기능
   ----------------------------------------------- -----------------------------------
-  `[class*="_music_player_"]`                     메인 플레이어 루트.
+  `main[class*="_music_player_"]`                 메인 플레이어 루트.
 
   `[class*="_music_player_compact_"]`             컴팩트 플레이어 루트.
 
@@ -1703,12 +1703,12 @@ HTML 클래스에는 빌드 과정에서 자동 생성된 접미사가 붙습니
 예시:
 
 ``` css
-[class*="_music_player_"] [id*="_music_title_"] {
+main[class*="_music_player_"] [id*="_music_title_"] {
     font-size: 1.25rem;
     font-weight: 700;
 }
 
-[class*="_music_player_"] [id*="_music_artist_"] {
+main[class*="_music_player_"] [id*="_music_artist_"] {
     opacity: 0.8;
 }
 ```
@@ -1723,12 +1723,12 @@ HTML 클래스에는 빌드 과정에서 자동 생성된 접미사가 붙습니
 
 ``` css
 /* 전체 레이아웃 수정자가 있는 플레이어 */
-[class*="_music_player_"][class*="_full_"] {
+main[class*="_music_player_"][class*="_full_"] {
     /* 사용자 지정 규칙 */
 }
 
 /* 투명 테마가 적용된 플레이어 */
-[class*="_music_player_"][class*="_transparent_"] {
+main[class*="_music_player_"][class*="_transparent_"] {
     /* 사용자 지정 규칙 */
 }
 ```
@@ -1800,7 +1800,7 @@ HTML 클래스에는 빌드 과정에서 자동 생성된 접미사가 붙습니
 사용자 지정 예시:
 
 ``` css
-[class*="_music_player_"] {
+main[class*="_music_player_"] {
     --font-family: "Manrope", sans-serif;
     --background-color: 18, 18, 22;
     --background-pallete-2nd: 35, 35, 42;
@@ -1822,7 +1822,7 @@ CSS는 진행률 바의 채움 영역을 제어하기 위해 `--progress`도 사
 ### 앨범 아트 모서리 둥글게 만들기
 
 ``` css
-[class*="_music_player_"] [class*="_music_album_art_"] {
+main[class*="_music_player_"] [class*="_music_album_art_"] {
     border-radius: 14px;
     overflow: hidden;
 }
@@ -1831,13 +1831,13 @@ CSS는 진행률 바의 채움 영역을 제어하기 위해 `--progress`도 사
 ### 제목과 아티스트 변경
 
 ``` css
-[class*="_music_player_"] [id*="_music_title_"] {
+main[class*="_music_player_"] [id*="_music_title_"] {
     color: #ffffff;
     font-size: 1.2rem;
     font-weight: 700;
 }
 
-[class*="_music_player_"] [id*="_music_artist_"] {
+main[class*="_music_player_"] [id*="_music_artist_"] {
     color: #b8c4d0;
     font-size: 0.95rem;
 }
@@ -1846,11 +1846,11 @@ CSS는 진행률 바의 채움 영역을 제어하기 위해 `--progress`도 사
 ### 진행률 바 사용자 지정
 
 ``` css
-[class*="_music_player_"] [class*="_music_progress_bar_"] {
+main[class*="_music_player_"] [class*="_music_progress_bar_"] {
     border-radius: 999px;
 }
 
-[class*="_music_player_"] [class*="_music_progress_bar_fill_"] {
+main[class*="_music_player_"] [class*="_music_progress_bar_fill_"] {
     background: #58baff;
     border-radius: 999px;
 }
@@ -1859,11 +1859,11 @@ CSS는 진행률 바의 채움 영역을 제어하기 위해 `--progress`도 사
 ### 카드 레이아웃에만 규칙 적용
 
 ``` css
-[class*="_music_player_"][class*="_card_"] {
+main[class*="_music_player_"][class*="_card_"] {
     --radius: 16px;
 }
 
-[class*="_music_player_"][class*="_card_"] [class*="_player_content_"] {
+main[class*="_music_player_"][class*="_card_"] [class*="_player_content_"] {
     padding: 16px;
 }
 ```
@@ -1872,7 +1872,7 @@ CSS는 진행률 바의 채움 영역을 제어하기 위해 `--progress`도 사
 
 -   문서에 기재된 이름에는 `[class*="..."]` 및 `[id*="..."]`를
     사용하세요. 검사한 HTML에서 자동 생성 접미사를 복사하지 마세요.
--   요소 선택자와 `[class*="_music_player_"]`를 조합해 규칙의 적용
+-   요소 선택자와 `main[class*="_music_player_"]`를 조합해 규칙의 적용
     범위를 제한하세요.
 -   `[class*="_art_"]`와 같은 일반적인 선택자는 관련 없는 요소에도
     적용될 수 있으므로 피하세요.
