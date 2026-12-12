@@ -5,7 +5,7 @@ import { io } from 'socket.io-client';
 
 const params = GetURLParams();
 
-const host = params?.get('host') || 'localhost';
+const host = params?.get('host') || '127.0.0.1';
 const port = params?.get('port') || 1997;
 
 const baseURL = `http://${host}:${port}`;
@@ -94,7 +94,7 @@ function GetData(debug = false) {
     socket?.on('reconnect_attempt', attempt => console.log(`Reconnect attempt #${attempt}`));
 
     if (debug)
-      socket?.onAny((event, ...args) => console.debug(`${event}`, args));
+      socket?.onAny((event, ...args) => console.debug(event, args));
 
     return socket
   } catch (e) {
@@ -142,7 +142,7 @@ export default {
     const handleDisconnect = () => onDisconnect?.();
 
     const handleClock = () => {
-      if (!clock.isPlaying) return;
+      if (!clock.isPlaying || !activeTrackId) return;
 
       const elapsed = getElapsed();
       const second = Math.floor(elapsed);
@@ -177,7 +177,25 @@ export default {
     const handleStateUpdate = state => {
       const data = UpdatePlayerData(state);
 
-      if (!data) return;
+      if (!data) {
+        if (state && !state.error && state.track === null) {
+          activeTrackId = null;
+          metadataKey = null;
+          requestVersion++;
+
+          clock = {
+            elapsed: 0,
+            total: 0,
+            isPlaying: false,
+            updatedAt: Date.now(),
+            lastSecond: -1
+          };
+
+          onData?.(() => null);
+        }
+
+        return;
+      }
 
       const trackChanged = data._id !== activeTrackId;
 
@@ -190,13 +208,10 @@ export default {
 
       const metadataChanged = nextMetadataKey !== metadataKey;
 
-      if (trackChanged) {
+      if (trackChanged)
         activeTrackId = data._id;
-        metadataKey = null;
-        requestVersion++;
-      }
 
-      if (metadataChanged) {
+      if (trackChanged || metadataChanged) {
         metadataKey = nextMetadataKey;
         requestVersion++;
       }
@@ -209,11 +224,15 @@ export default {
         requestVersion === version;
 
       const incomingElapsed = data.duration.elapsed;
-      const estimatedElapsed = trackChanged ? incomingElapsed : getElapsed();
+      const estimatedElapsed = trackChanged
+        ? incomingElapsed
+        : getElapsed();
+
+      const drift = incomingElapsed - estimatedElapsed;
 
       const elapsed = trackChanged || !data.isPlaying
         ? incomingElapsed
-        : Math.abs(incomingElapsed - estimatedElapsed) > 2
+        : drift < -1.5 || drift > 2
           ? incomingElapsed
           : Math.max(incomingElapsed, estimatedElapsed);
 
@@ -239,11 +258,21 @@ export default {
 
         const isNewTrack = current?._id !== trackId;
 
+        const metadataIsDifferent =
+          isNewTrack ||
+          current?.title !== data.title ||
+          current?.artist !== data.artist ||
+          current?.album !== data.album;
+
+        const currentCover = IsValidCover(current?.albumCover)
+          ? current.albumCover
+          : null;
+
         const next = {
           ...current, ...data,
           albumCover: data.albumCover ||
-            (isNewTrack ? null : current?.albumCover),
-          albumAnimatedCover: isNewTrack
+            (isNewTrack ? null : currentCover),
+          albumAnimatedCover: metadataIsDifferent
             ? null : current?.albumAnimatedCover
         };
 
@@ -280,33 +309,32 @@ export default {
 
       Promise.resolve()
         .then(() => ResolveMetadata(data.artist, data.title))
-        .then(async metadata => {
+        .then(metadata => {
           if (!metadata || !stillCurrent()) return;
 
-          const title = metadata?.title || data?.title;
-          const artist = metadata?.artist || data?.artist;
-          const album = metadata?.album || data?.album;
-
           const update = {
-            title,
-            artist,
-            album
+            title: metadata?.title || data.title,
+            artist: metadata?.artist || data.artist,
+            album: metadata?.album || data.album
           };
 
           if (IsValidCover(metadata.albumCover))
             update.albumCover = metadata.albumCover;
 
           applyMetadata(update);
+        })
+        .catch(error => {
+          console.error('Metadata resolution error:', error);
+        });
 
-          let response = await GetAlbumCoverAnimated(
-            title,
-            artist,
-            album
-          );
-
-          if (!stillCurrent()) return;
-
-          if (!response?.animated)
+      Promise.resolve()
+        .then(() => GetAlbumCoverAnimated(
+          data.title,
+          data.artist,
+          data.album
+        ))
+        .then(response => {
+          if (!response?.animated || !stillCurrent())
             return;
 
           applyMetadata({
@@ -314,7 +342,7 @@ export default {
           });
         })
         .catch(error => {
-          console.error('Metadata resolution error:', error);
+          console.error('Animated cover resolution error:', error);
         });
     };
 
