@@ -55,6 +55,7 @@ export function MusicArt({
   return (
     <MusicAlbumArt
       animated={animated}
+      playAnimation={music.isPlaying}
       showPlatform={showPlatform}
       platformIcon={platformIcon}
       albumImage={music?.albumCover}

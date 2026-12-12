@@ -54,10 +54,10 @@ export async function ResolveMetadata(artist, track, album) {
 }
 
 export async function GetAlbumCoverAnimated(track, artist, album) {
-  if (IsEmpty(track) || IsEmpty(artist) || IsEmpty(album))
+  if (IsEmpty(track) || IsEmpty(artist))
     return null;
 
-  const key = `${artist}|${track}|${album}`
+  const key = `${artist}|${track}`
     .toLowerCase()
     .trim();
 

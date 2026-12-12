@@ -258,12 +258,6 @@ export default {
 
         const isNewTrack = current?._id !== trackId;
 
-        const metadataIsDifferent =
-          isNewTrack ||
-          current?.title !== data.title ||
-          current?.artist !== data.artist ||
-          current?.album !== data.album;
-
         const currentCover = IsValidCover(current?.albumCover)
           ? current.albumCover
           : null;
@@ -272,7 +266,7 @@ export default {
           ...current, ...data,
           albumCover: data.albumCover ||
             (isNewTrack ? null : currentCover),
-          albumAnimatedCover: metadataIsDifferent
+          albumAnimatedCover: trackChanged || metadataChanged
             ? null : current?.albumAnimatedCover
         };
 
@@ -308,7 +302,7 @@ export default {
       };
 
       Promise.resolve()
-        .then(() => ResolveMetadata(data.artist, data.title))
+        .then(() => ResolveMetadata(data.artist, data.title, data.album))
         .then(metadata => {
           if (!metadata || !stillCurrent()) return;
 

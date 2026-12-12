@@ -5,7 +5,7 @@ export async function handler(event) {
   const track = params.get('track');
   const album = params.get('album');
 
-  if (!artist || !track || !album) {
+  if (!artist || !track) {
     return {
       statusCode: 400,
       body: JSON.stringify({ error: 'Missing metadata' })

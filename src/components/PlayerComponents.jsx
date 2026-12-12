@@ -13,6 +13,7 @@ export function UpdatePercentage(elapsed = 0, total = 0) {
   return Math.min(100, Math.max(0, (elapsed * 100) / total));
 }
 
+
 export function ProgressBar({
   isCircular = false,
   onBackground = false,
@@ -26,31 +27,26 @@ export function ProgressBar({
 }) {
   const currentElapsed = Number(duration?.elapsed) || 0;
   const currentTotal = Number(duration?.total) || 0;
-  const oficialProgress = UpdatePercentage(currentElapsed, currentTotal);
 
-  const [displayProgress, setDisplayProgress] = useState(oficialProgress);
+  const officialProgress = UpdatePercentage(
+    currentElapsed,
+    currentTotal
+  );
+
+  const [displayProgress, setDisplayProgress] = useState(officialProgress);
 
   const stateRef = useRef({
     elapsed: currentElapsed,
     total: currentTotal,
-    lastUpdate: performance.now(),
+    lastUpdate: 0
   });
 
   useEffect(() => {
     stateRef.current = {
       elapsed: currentElapsed,
       total: currentTotal,
-      lastUpdate: performance.now(),
+      lastUpdate: performance.now()
     };
-
-    setDisplayProgress(oficialProgress);
-  }, [currentElapsed, currentTotal, oficialProgress]);
-
-  useEffect(() => {
-    if (isPaused) {
-      setDisplayProgress(UpdatePercentage(stateRef.current.elapsed, stateRef.current.total));
-      return;
-    }
 
     let animationFrameId;
 
@@ -58,41 +54,57 @@ export function ProgressBar({
       const now = performance.now();
       const state = stateRef.current;
 
-      if (state.total > 0 && state.elapsed < state.total && state.lastUpdate > 0) {
-        const timePassedSinceUpdate = (now - state.lastUpdate) / 1000;
-        const interpolatedElapsed = state.elapsed + timePassedSinceUpdate;
+      let elapsed = state.elapsed;
 
-        setDisplayProgress(UpdatePercentage(interpolatedElapsed, state.total));
+      if (!isPaused && state.total > 0) {
+        const timePassed = (now - state.lastUpdate) / 1000;
+        elapsed = Math.min(state.elapsed + timePassed, state.total);
       }
 
-      animationFrameId = requestAnimationFrame(tick);
+      const progress = UpdatePercentage(elapsed, state.total);
+
+      setDisplayProgress(progress);
+
+      if (!isPaused && state.total > 0 && elapsed < state.total) {
+        animationFrameId = requestAnimationFrame(tick);
+      }
     };
 
     animationFrameId = requestAnimationFrame(tick);
 
-    return () => cancelAnimationFrame(animationFrameId);
-  }, [isPaused]);
+    return () => {
+      if (animationFrameId)
+        cancelAnimationFrame(animationFrameId);
+    };
+  }, [currentElapsed, currentTotal, isPaused]);
 
   if (isCircular) {
     const radius = 48;
     const circumference = 2 * Math.PI * radius;
-    const strokeDashoffset = circumference - (displayProgress / 100) * circumference;
+    const strokeDashoffset =
+      circumference - (displayProgress / 100) * circumference;
 
     return (
       <div className={styles?.music_progress_bar_circular}>
         <svg viewBox="0 0 100 100">
           <circle
             className={styles?.bg_circle}
-            cx="50" cy="50" r={radius} />
+            cx="50"
+            cy="50"
+            r={radius}
+          />
           <circle
             className={styles?.fill_circle}
-            cx="50" cy="50" r={radius}
+            cx="50"
+            cy="50"
+            r={radius}
             style={{
               strokeDasharray: circumference,
-              strokeDashoffset: strokeDashoffset
+              strokeDashoffset
             }}
           />
         </svg>
+
         {children}
       </div>
     );
@@ -110,12 +122,16 @@ export function ProgressBar({
 
   return (
     <div className={baseClasses}>
-      <div className={fillClasses} style={{ width: `${displayProgress}%` }}>
+      <div
+        className={fillClasses}
+        style={{ width: `${displayProgress}%` }}
+      >
         {children}
       </div>
     </div>
   );
 }
+
 
 export function Equalizer({ size = 0 }) {
   let waves = [];
@@ -382,7 +398,6 @@ export function MusicInfo({ children, delay = 0 }) {
   )
 }
 
-
 export function PlayerInfos({ children, inverted = false, align = 'left' }) {
   const style = [
     styles?.music_infos,
@@ -403,6 +418,7 @@ export function MusicAlbumArt({
   albumAnimated = null,
   platformIcon = null,
   animated = false,
+  playAnimation = true,
   showPlatform = false,
   altText = ''
 }) {
@@ -421,7 +437,7 @@ export function MusicAlbumArt({
       </figure>
       {isAnimatedValid && (
         <div className={styles?.music_album_animated_container}>
-          <AsyncVideo
+          <AsyncVideo playing={playAnimation}
             className={styles?.music_album_animated}
             altText={altText} src={albumAnimated} />
         </div>
