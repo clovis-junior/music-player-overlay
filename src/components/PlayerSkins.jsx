@@ -71,14 +71,14 @@ function PlayerContent({ platformIcon = null, options = {}, music = {} }) {
 
   return (
     <div className={contentClasses}>
-      {(options?.skin === 'default' && options?.theme === 'default') && (
+      {(options?.skin === 'default' && options?.theme?.includes('default')) && (
         <MusicAlbumBackground
           noBlur={options?.albumArtNoBlur}
           albumImage={music?.albumCover}
           altText={music?.title} />
       )}
       <PlayerInfos inverted={options?.invertInfos} align={options?.musicInfosAlign}>
-        {(options?.skin === 'alternative' && options?.theme === 'default') && (
+        {(options?.skin === 'alternative' && options?.theme?.includes('default')) && (
           <MusicAlbumBackground
             noBlur={options?.albumArtNoBlur}
             albumImage={music?.albumCover}
@@ -138,7 +138,7 @@ function DefaultFooter({
 
   return (
     <footer className={classes}>
-      {(options?.skin === 'alternative' && options?.theme === 'default') && (
+      {(options?.skin === 'alternative' && options?.theme?.includes('default')) && (
         <MusicAlbumBackground
           noBlur={options?.albumArtNoBlur}
           albumImage={music?.albumCover}
@@ -233,7 +233,7 @@ export function CompactSkin(props) {
 
   return (
     <main {...inline} className={playerClasses}>
-      {(options?.theme === 'default') && (
+      {(options?.theme?.includes('default')) && (
         <MusicAlbumBackground
           noBlur={options?.albumArtNoBlur}
           albumImage={music?.albumCover}
@@ -264,7 +264,7 @@ export function VerticalSkin(props) {
 
   return (
     <main {...inline} className={playerClasses}>
-      {(options?.theme === 'default') && (
+      {(options?.theme?.includes('default')) && (
         <MusicAlbumBackground
           noBlur={options?.albumArtNoBlur}
           albumImage={music?.albumCover}
@@ -294,7 +294,7 @@ export function FullSkin(props) {
 
   return (
     <main {...inline} className={playerClasses}>
-      {(options?.theme === 'default') && (
+      {(options?.theme?.includes('default')) && (
         <MusicAlbumBackground
           noBlur={options?.albumArtNoBlur}
           albumImage={music?.albumCover}

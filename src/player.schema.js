@@ -199,6 +199,10 @@ const playerSchema = {
       value: 'light'
     }, {
       default: false,
+      name: 'Vibrant (Default)',
+      value: 'vibrant-default'
+    }, {
+      default: false,
       name: 'Vibrant (Light)',
       value: 'vibrant-light'
     }, {
@@ -351,27 +355,26 @@ const playerSchema = {
       category: 'Advanced'
     }
   },
-  // host: {
-  //   type: 'text',
-  //   default: 'localhost',
-  //   ui: {
-  //     label: 'Address',
-  //     disabled: true,
-  //     disclaimer: 'Bridge websocket server address',
-  //     category: 'Advanced'
-  //   }
-  // },
-  // port: {
-  //   type: 'text',
-  //   default: '1997',
-  //   values: '1997',
-  //   ui: {
-  //     label: 'Host',
-  //     disabled: true,
-  //     disclaimer: 'Bridge websocket server port',
-  //     category: 'Advanced'
-  //   }
-  // }
+  host: {
+    type: 'text',
+    default: '127.0.0.1',
+    ui: {
+      label: 'IP Address',
+      // disabled: true,
+      disclaimer: 'Bridge websocket server address',
+      category: 'Websocket Connection'
+    }
+  },
+  port: {
+    type: 'text',
+    default: '1997',
+    ui: {
+      label: 'IP Port',
+      // disabled: true,
+      disclaimer: 'Bridge websocket server port',
+      category: 'Websocket Connection'
+    }
+  }
 };
 
 export const defaultPlayerOptions = Object.fromEntries(

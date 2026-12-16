@@ -10,7 +10,7 @@ import { getThemeFromPalette } from '../functions/ThemeFromPallete.js'
 const params = GetURLParams();
 
 export default function Player({ options = {} }) {
-  const platform = params.get('platform') || 'user';
+  const platform = params?.get('platform');
 
   const [sleeping, setSleeping] = useState(false);
 
@@ -51,7 +51,7 @@ export default function Player({ options = {} }) {
       .then(palette => {
         if (cancelled) return;
 
-        const theme = getThemeFromPalette(palette, options?.theme?.includes('dark'));
+        const theme = getThemeFromPalette(palette, !options?.theme?.includes('light'));
 
         if (!theme) {
           clearTheme();

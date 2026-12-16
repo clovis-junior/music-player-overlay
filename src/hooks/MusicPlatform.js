@@ -1,3 +1,4 @@
+
 import { useState, useEffect } from 'react';
 
 // const defaultTitle = document?.title;
@@ -45,7 +46,11 @@ export function useMusicPlatform(platform) {
       disconnect = adapter.connect({
         onConnect: () => setIsConnected(true),
         onDisconnect: () => setIsConnected(false),
-        onData: (updater) => {
+        onIconChange: icon => {
+          if (!cancelled)
+            setPlatformIcon(icon || '');
+        },
+        onData: updater => {
           setMusic(current => {
             return typeof updater === 'function'
               ? updater(current)
@@ -80,7 +85,7 @@ export function useMusicPlatform(platform) {
 
     return () => {
       if (timer) clearTimeout(timer);
-    }
+    };
   }, [music?.isPlaying]);
 
   useEffect(() => {

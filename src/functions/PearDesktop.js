@@ -1,5 +1,4 @@
 import { GetURLParams, NormalizeMetadata } from './Utils';
-
 import icon from '../assets/images/ytm-logo.png';
 
 const appID = 'music-player-overlay';

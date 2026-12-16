@@ -3,12 +3,47 @@ import { GetAlbumCoverAnimated, ResolveMetadata } from './ResolveMetadata';
 import { IsEmpty, GetURLParams, NormalizeMetadata } from './Utils';
 import { io } from 'socket.io-client';
 
+import appleMusicIcon from '../assets/images/apple-music-icon.svg';
+import youtubeMusicIcon from '../assets/images/ytm-logo.png';
+import spotifyIcon from '../assets/images/spotify-logo.png';
+
 const params = GetURLParams();
 
 const host = params?.get('host') || '127.0.0.1';
 const port = params?.get('port') || 1997;
 
 const baseURL = `http://${host}:${port}`;
+
+const platforms = [{
+  id: 'spotify',
+  names: ['spotify', 'spotify.exe', 'spotify-desktop'],
+  icon: spotifyIcon
+}, {
+  id: 'youtube-music',
+  names: ['youtube-music', 'youtube-music.exe', 'ytmusic', 'yt-music'],
+  icon: youtubeMusicIcon
+}, {
+  id: 'apple-music',
+  names: ['apple-music', 'applemusic', 'itunes', 'itunes.exe'],
+  icon: appleMusicIcon
+}];
+
+function DetectPlatform(source) {
+  if (typeof source !== 'string' || !source.trim())
+    return { id: 'unknown', icon: null };
+
+  const normalized = source
+    .trim()
+    .toLowerCase()
+    .replace(/[\s_]+/g, '-')
+    .replace(/-+/g, '-');
+
+  const platform = platforms.find(item => item.names.includes(normalized));
+
+  return platform
+    ? { id: platform.id, icon: platform.icon }
+    : { id: 'unknown', icon: null };
+}
 
 export function IsValidCover(url) {
   if (IsEmpty(url)) return false;
@@ -34,14 +69,12 @@ export function IsValidCover(url) {
   return /^https?:\/\/.+/i.test(value);
 }
 
-
 function ParseBoolean(value) {
   if (typeof value === 'string')
     return ['true', '1', 'yes', 'playing'].includes(value.trim().toLowerCase());
 
   return value === true || value === 1;
 }
-
 
 function UpdatePlayerData(data) {
   if (!data || data.error) return null;
@@ -51,6 +84,7 @@ function UpdatePlayerData(data) {
 
   if (!track) return null;
 
+  const platform = DetectPlatform(source);
   const meta = NormalizeMetadata(track.artist, track.name);
 
   const title = meta?.track || track.title || track.name || '';
@@ -65,8 +99,11 @@ function UpdatePlayerData(data) {
 
   return {
     _id: trackId,
+    source,
+    platform: platform.id,
     isPlaying: ParseBoolean(data.is_playing),
-    title, artist,
+    title,
+    artist,
     album: track.album?.name || '',
     albumCover: IsValidCover(track.album?.image) ? track.album.image : null,
     albumAnimatedCover: null,
@@ -75,9 +112,8 @@ function UpdatePlayerData(data) {
       remaining: Math.max(0, total - elapsed),
       total
     }
-  }
+  };
 }
-
 
 function GetData(debug = false) {
   try {
@@ -96,20 +132,18 @@ function GetData(debug = false) {
     if (debug)
       socket?.onAny((event, ...args) => console.debug(event, args));
 
-    return socket
+    return socket;
   } catch (e) {
     console.error(e.message);
-
-    return { error: JSON.stringify(e.message) }
+    return { error: JSON.stringify(e.message) };
   }
 }
-
 
 export default {
   id: 'universal',
   icon: null,
 
-  connect({ onConnect, onDisconnect, onData }) {
+  connect({ onConnect, onDisconnect, onData, onIconChange }) {
     const socket = GetData();
 
     if (socket?.error) return;
@@ -117,6 +151,16 @@ export default {
     let activeTrackId = null;
     let metadataKey = null;
     let requestVersion = 0;
+    let activePlatformIcon = null;
+
+    const updatePlatformIcon = source => {
+      const icon = DetectPlatform(source).icon;
+
+      if (icon === activePlatformIcon) return;
+
+      activePlatformIcon = icon;
+      onIconChange?.(icon || '');
+    };
 
     let clock = {
       elapsed: 0,
@@ -177,8 +221,12 @@ export default {
     const handleStateUpdate = state => {
       const data = UpdatePlayerData(state);
 
+      if (data)
+        updatePlatformIcon(data.source);
+
       if (!data) {
         if (state && !state.error && state.track === null) {
+          updatePlatformIcon('unknown');
           activeTrackId = null;
           metadataKey = null;
           requestVersion++;
@@ -272,6 +320,8 @@ export default {
 
         const sameMetadata =
           current?._id === next?._id &&
+          current?.source === next?.source &&
+          current?.platform === next?.platform &&
           current?.title === next?.title &&
           current?.artist === next?.artist &&
           current?.album === next?.album &&
@@ -297,7 +347,7 @@ export default {
           if (!stillCurrent() || current?._id !== trackId)
             return current;
 
-          return { ...current, ...update }
+          return { ...current, ...update };
         });
       };
 
@@ -360,6 +410,6 @@ export default {
 
       if (socket?.connected)
         socket.disconnect();
-    }
+    };
   }
 }

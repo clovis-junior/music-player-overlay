@@ -12,33 +12,68 @@ const rawOptions = new URLSearchParams(
   atob(params.get('options') || '')
 );
 
-const options = Object.fromEntries(
-  Object.entries(playerSchema).map(([key, option]) => {
-    const rawValue = rawOptions.get(key);
+if (!params.has('platform'))
+  params.set('platform', 'system');
 
-    if (rawValue === null)
-      return [key, option.default];
+if (params.get('platform') === 'system') {
+  const host = params.get('host') ?? rawOptions.get('host');
+  const rawPort = params.get('port') ?? rawOptions.get('port');
+  const parsedPort = rawPort !== null ? Number(rawPort) : null;
+  const port = parsedPort !== null && !isNaN(parsedPort) ? parsedPort : null;
 
-    let value;
+  const hasHostInOptions = rawOptions.has('host');
+  const hasPortInOptions = rawOptions.has('port');
 
-    switch (option.type) {
-      case 'boolean':
-        value = rawValue === 'true' || rawValue === '1';
-        break;
-      case 'number': {
-        const parsedNumber = Number(rawValue);
-        value = isNaN(parsedNumber) ? option.default : parsedNumber;
-        break;
-      }
-      case 'select':
-      case 'text':
-      default:
-        value = rawValue;
-        break;
+  if (hasHostInOptions || hasPortInOptions) {
+    const url = new URL(window.location.href);
+
+    if (hasHostInOptions) {
+      rawOptions.delete('host');
+      if (host) url.searchParams.set('host', host);
     }
 
-    return [key, value];
-  })
+    if (hasPortInOptions) {
+      rawOptions.delete('port');
+      if (port !== null) url.searchParams.set('port', String(port));
+    }
+
+    const remainingOptions = rawOptions.toString();
+    if (remainingOptions)
+      url.searchParams.set('options', btoa(remainingOptions));
+    else
+      url.searchParams.delete('options');
+
+    window.history.replaceState({}, '', url)
+  }
+}
+
+const options = Object.fromEntries(
+  Object.entries(playerSchema)
+    .filter(([key]) => key !== 'host' && key !== 'port')
+    .map(([key, option]) => {
+      const rawValue = rawOptions.get(key);
+
+      if (rawValue === null) return [key, option.default];
+
+      let value;
+      switch (option.type) {
+        case 'boolean':
+          value = rawValue === 'true' || rawValue === '1';
+          break;
+        case 'number': {
+          const parsedNumber = Number(rawValue);
+          value = isNaN(parsedNumber) ? option.default : parsedNumber;
+          break;
+        }
+        case 'select':
+        case 'text':
+        default:
+          value = rawValue;
+          break;
+      }
+
+      return [key, value];
+    })
 );
 
 export default function Plugin() {
