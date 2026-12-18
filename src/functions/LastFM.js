@@ -87,7 +87,12 @@ async function getMetadata(artist, track) {
         `https://ws.audioscrobbler.com/2.0/?${params.toString()}`
       );
 
-      if (!response.ok) continue;
+      if (!response.ok) {
+        if (response.status === 401 || response.status === 403)
+          break;
+      
+        continue
+      }
 
       const data = await response.json();
       const info = data?.track;
