@@ -1,55 +1,86 @@
+
 import { getCachedMetadata as iTunesData } from './Itunes';
 import { getCachedMetadata as deezerData } from './Deezer';
 import { getCachedMetadata as lastFmData } from './LastFM';
 import { IsEmpty } from './Utils';
 
-const cache = new Map();
+const metadataCache = new Map();
+const artworkCache = new Map();
+const pendingMetadata = new Map();
+const pendingArtwork = new Map();
+
 const providers = [iTunesData, deezerData, lastFmData];
+
+const NormalizeKey = (...values) =>
+  values.map(value => String(value || '').toLowerCase().trim()).join('|');
 
 export async function ResolveMetadata(artist, track, album) {
   if (IsEmpty(artist) || IsEmpty(track)) return null;
 
-  const cleanReqTrack = track.toLowerCase().trim();
-  const cleanReqArtist = artist.toLowerCase().trim();
+  const key = NormalizeKey(artist, track, album);
 
-  const promises = providers.map(async (fetchMetadata) => {
-    try {
-      const data = await fetchMetadata(artist, track, album);
-      if (!data || !data.title || !data.artist) return null;
+  if (metadataCache.has(key))
+    return metadataCache.get(key);
 
-      const resTrack = data.title.toLowerCase().trim();
-      const resArtist = data.artist.toLowerCase().trim();
+  if (pendingMetadata.has(key))
+    return pendingMetadata.get(key);
 
-      let score = 0;
+  const request = (async () => {
+    const cleanReqTrack = track.toLowerCase().trim();
+    const cleanReqArtist = artist.toLowerCase().trim();
 
-      if (resTrack.includes(cleanReqTrack) || cleanReqTrack.includes(resTrack))
-        score += 5;
+    const promises = providers.map(async fetchMetadata => {
+      try {
+        const data = await fetchMetadata(artist, track, album);
+        if (!data || !data.title || !data.artist) return null;
 
-      if (resArtist.includes(cleanReqArtist) || cleanReqArtist.includes(resArtist))
-        score += 4;
+        const resTrack = data.title.toLowerCase().trim();
+        const resArtist = data.artist.toLowerCase().trim();
 
-      if (score < 5) return null;
+        let score = 0;
 
-      return { ...data, score }
-    } catch {
-      return null
+        if (resTrack.includes(cleanReqTrack) || cleanReqTrack.includes(resTrack))
+          score += 5;
+
+        if (resArtist.includes(cleanReqArtist) || cleanReqArtist.includes(resArtist))
+          score += 4;
+
+        if (score < 5) return null;
+
+        return { ...data, score };
+      } catch {
+        return null;
+      }
+    });
+
+    const results = await Promise.all(promises);
+    const validResults = results.filter(Boolean);
+
+    if (validResults.length <= 0) {
+      metadataCache.set(key, null);
+      return null;
     }
-  });
 
-  const results = await Promise.all(promises);
-  const validResults = results.filter(Boolean);
+    validResults.sort((a, b) => b.score - a.score);
+    const bestMatch = validResults[0];
 
-  if (validResults.length <= 0)
-    return null;
+    const metadata = {
+      title: bestMatch.title,
+      artist: bestMatch.artist,
+      album: bestMatch.album,
+      albumCover: bestMatch.albumCover
+    };
 
-  validResults.sort((a, b) => b.score - a.score);
-  const bestMatch = validResults[0];
+    metadataCache.set(key, metadata);
+    return metadata;
+  })();
 
-  return {
-    title: bestMatch.title,
-    artist: bestMatch.artist,
-    album: bestMatch.album,
-    albumCover: bestMatch.albumCover
+  pendingMetadata.set(key, request);
+
+  try {
+    return await request;
+  } finally {
+    pendingMetadata.delete(key);
   }
 }
 
@@ -57,28 +88,37 @@ export async function GetAlbumCoverAnimated(track, artist, album) {
   if (IsEmpty(track) || IsEmpty(artist))
     return null;
 
-  const key = `${artist}|${track}`
-    .toLowerCase()
-    .trim();
+  const key = NormalizeKey(artist, track, album);
 
-  if (cache.has(key))
-    return cache.get(key);
+  if (artworkCache.has(key))
+    return artworkCache.get(key);
 
-  const params = new URLSearchParams({
-    artist: artist,
-    album: album,
-    track: track
-  });
+  if (pendingArtwork.has(key))
+    return pendingArtwork.get(key);
 
-  const response = await fetch(
-    `/.netlify/functions/artwork?${params}`
-  );
-  
-  if (!response.ok)
-    return null;
+  const request = (async () => {
+    const params = new URLSearchParams({
+      artist,
+      album: album || '',
+      track
+    });
 
-  const data = await response.json();
+    const response = await fetch(`/.netlify/functions/artwork?${params}`);
 
-  cache.set(key, data);
-  return data
+    if (!response.ok)
+      return null;
+
+    const data = await response.json();
+
+    artworkCache.set(key, data);
+    return data;
+  })();
+
+  pendingArtwork.set(key, request);
+
+  try {
+    return await request;
+  } finally {
+    pendingArtwork.delete(key);
+  }
 }
