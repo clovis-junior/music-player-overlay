@@ -221,6 +221,15 @@ export default {
     const handleStateUpdate = state => {
       const data = UpdatePlayerData(state);
 
+      console.log('[Ornidget Debug]', {
+        source: state?.source,
+        trackId: state?.track?.id,
+        title: state?.track?.name,
+        artist: state?.track?.artist,
+        album: state?.track?.album?.name,
+        progress: state?.progress
+      });
+
       if (data)
         updatePlatformIcon(data.source);
 
