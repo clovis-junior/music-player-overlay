@@ -1,4 +1,3 @@
-
 import { GetAlbumCoverAnimated, ResolveMetadata } from './ResolveMetadata';
 import { IsEmpty, GetURLParams, NormalizeMetadata } from './Utils';
 import { io } from 'socket.io-client';
@@ -28,6 +27,10 @@ const platforms = [{
   icon: appleMusicIcon
 }];
 
+function NormalizeKey(value) {
+  return String(value ?? '').trim().toLowerCase();
+}
+
 function DetectPlatform(source) {
   if (typeof source !== 'string' || !source.trim())
     return { id: 'unknown', icon: null };
@@ -46,8 +49,8 @@ function DetectPlatform(source) {
 }
 
 export function IsValidCover(url) {
-  if (IsEmpty(url)) return false;
-  if (typeof url !== 'string') return false;
+  if (IsEmpty(url) || typeof url !== 'string')
+    return false;
 
   const value = url.trim().toLowerCase();
 
@@ -92,7 +95,7 @@ function UpdatePlayerData(data) {
 
   const trackId = track.id != null
     ? `${source}|${track.id}`
-    : `${source}|${artist.trim().toLowerCase()}|${title.trim().toLowerCase()}`;
+    : `${NormalizeKey(source)}|${NormalizeKey(artist)}|${NormalizeKey(title)}`;
 
   const elapsed = Math.max(0, Number(data.progress) || 0);
   const total = Math.max(0, Number(track.duration) || 0);
@@ -152,6 +155,7 @@ export default {
     let metadataKey = null;
     let requestVersion = 0;
     let activePlatformIcon = null;
+    let resolvedMetadata = null;
 
     const updatePlatformIcon = source => {
       const icon = DetectPlatform(source).icon;
@@ -168,6 +172,16 @@ export default {
       isPlaying: false,
       updatedAt: Date.now(),
       lastSecond: -1
+    };
+
+    const resetClock = () => {
+      clock = {
+        elapsed: 0,
+        total: 0,
+        isPlaying: false,
+        updatedAt: Date.now(),
+        lastSecond: -1
+      };
     };
 
     const getElapsed = () => {
@@ -236,19 +250,17 @@ export default {
       if (!data) {
         if (state && !state.error && state.track === null) {
           updatePlatformIcon('unknown');
-          activeTrackId = null;
-          metadataKey = null;
-          requestVersion++;
 
-          clock = {
-            elapsed: 0,
-            total: 0,
-            isPlaying: false,
-            updatedAt: Date.now(),
-            lastSecond: -1
-          };
+          if (activeTrackId !== null || metadataKey !== null) {
+            activeTrackId = null;
+            metadataKey = null;
+            resolvedMetadata = null;
+            requestVersion++;
 
-          onData?.(() => null);
+            resetClock();
+
+            onData?.(() => null);
+          }
         }
 
         return;
@@ -261,15 +273,16 @@ export default {
         data.title,
         data.artist,
         data.album
-      ].join('|');
+      ].map(NormalizeKey).join('|');
 
       const metadataChanged = nextMetadataKey !== metadataKey;
 
       if (trackChanged)
         activeTrackId = data._id;
 
-      if (trackChanged || metadataChanged) {
+      if (metadataChanged) {
         metadataKey = nextMetadataKey;
+        resolvedMetadata = null;
         requestVersion++;
       }
 
@@ -310,6 +323,10 @@ export default {
       if (data.duration.total > 0 && elapsed >= data.duration.total)
         clock.isPlaying = false;
 
+      const displayData = resolvedMetadata
+        ? { ...data, ...resolvedMetadata }
+        : data;
+
       onData?.(current => {
         if (!stillCurrent()) return current;
 
@@ -320,11 +337,14 @@ export default {
           : null;
 
         const next = {
-          ...current, ...data,
-          albumCover: data.albumCover ||
-            (isNewTrack ? null : currentCover),
+          ...current,
+          ...displayData,
+          albumCover: IsValidCover(displayData.albumCover)
+            ? displayData.albumCover
+            : (isNewTrack ? null : currentCover),
           albumAnimatedCover: trackChanged || metadataChanged
-            ? null : current?.albumAnimatedCover
+            ? null
+            : current?.albumAnimatedCover
         };
 
         const sameMetadata =
@@ -344,7 +364,8 @@ export default {
           current?.duration?.total === next?.duration?.total;
 
         return sameMetadata && samePlaybackState
-          ? current : next;
+          ? current
+          : next;
       });
 
       if (!metadataChanged) return;
@@ -352,11 +373,25 @@ export default {
       const applyMetadata = update => {
         if (!stillCurrent()) return;
 
+        resolvedMetadata = {
+          ...resolvedMetadata,
+          ...update
+        };
+
         onData?.(current => {
           if (!stillCurrent() || current?._id !== trackId)
             return current;
 
-          return { ...current, ...update };
+          const next = { ...current, ...update };
+
+          const unchanged =
+            current?.title === next.title &&
+            current?.artist === next.artist &&
+            current?.album === next.album &&
+            current?.albumCover === next.albumCover &&
+            current?.albumAnimatedCover === next.albumAnimatedCover;
+
+          return unchanged ? current : next;
         });
       };
 
@@ -366,9 +401,9 @@ export default {
           if (!metadata || !stillCurrent()) return;
 
           const update = {
-            title: metadata?.title || data.title,
-            artist: metadata?.artist || data.artist,
-            album: metadata?.album || data.album
+            title: metadata.title || data.title,
+            artist: metadata.artist || data.artist,
+            album: metadata.album || data.album
           };
 
           if (IsValidCover(metadata.albumCover))
@@ -413,6 +448,7 @@ export default {
 
       activeTrackId = null;
       metadataKey = null;
+      resolvedMetadata = null;
       requestVersion++;
 
       clock.isPlaying = false;
