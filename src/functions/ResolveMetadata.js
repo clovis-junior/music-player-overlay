@@ -9,18 +9,54 @@ const artworkCache = new Map();
 const pendingMetadata = new Map();
 const pendingArtwork = new Map();
 
+const CACHE_TTL = 5 * 60 * 1000;
+const NEGATIVE_CACHE_TTL = 30 * 1000;
+const ARTWORK_CACHE_TTL = 10 * 60 * 1000;
+const MAX_CACHE_SIZE = 300;
+
 const providers = [iTunesData, deezerData, lastFmData];
 
-const NormalizeKey = (...values) =>
-  values.map(value => String(value || '').toLowerCase().trim()).join('|');
+function NormalizeKey(...values) {
+  return values
+    .map(value => String(value ?? '').normalize('NFKC').toLowerCase().trim().replace(/\s+/g, ' '))
+    .join('|');
+}
+
+function GetCache(cache, key) {
+  const entry = cache.get(key);
+
+  if (!entry) return { found: false, value: null };
+
+  if (entry.expiresAt <= Date.now()) {
+    cache.delete(key);
+    return { found: false, value: null };
+  }
+
+  cache.delete(key);
+  cache.set(key, entry);
+
+  return { found: true, value: entry.value };
+}
+
+function SetCache(cache, key, value, ttl) {
+  cache.delete(key);
+  cache.set(key, {
+    value,
+    expiresAt: Date.now() + ttl
+  });
+
+  while (cache.size > MAX_CACHE_SIZE) {
+    cache.delete(cache.keys().next().value);
+  }
+}
 
 export async function ResolveMetadata(artist, track, album) {
   if (IsEmpty(artist) || IsEmpty(track)) return null;
 
   const key = NormalizeKey(artist, track, album);
+  const cached = GetCache(metadataCache, key);
 
-  if (metadataCache.has(key))
-    return metadataCache.get(key);
+  if (cached.found) return cached.value;
 
   if (pendingMetadata.has(key))
     return pendingMetadata.get(key);
@@ -32,7 +68,9 @@ export async function ResolveMetadata(artist, track, album) {
     const promises = providers.map(async fetchMetadata => {
       try {
         const data = await fetchMetadata(artist, track, album);
-        if (!data || !data.title || !data.artist) return null;
+
+        if (!data || !data.title || !data.artist)
+          return null;
 
         const resTrack = data.title.toLowerCase().trim();
         const resArtist = data.artist.toLowerCase().trim();
@@ -57,11 +95,12 @@ export async function ResolveMetadata(artist, track, album) {
     const validResults = results.filter(Boolean);
 
     if (validResults.length <= 0) {
-      metadataCache.set(key, null);
+      SetCache(metadataCache, key, null, NEGATIVE_CACHE_TTL);
       return null;
     }
 
     validResults.sort((a, b) => b.score - a.score);
+
     const bestMatch = validResults[0];
 
     const metadata = {
@@ -71,7 +110,8 @@ export async function ResolveMetadata(artist, track, album) {
       albumCover: bestMatch.albumCover
     };
 
-    metadataCache.set(key, metadata);
+    SetCache(metadataCache, key, metadata, CACHE_TTL);
+
     return metadata;
   })();
 
@@ -89,29 +129,39 @@ export async function GetAlbumCoverAnimated(track, artist, album) {
     return null;
 
   const key = NormalizeKey(artist, track, album);
+  const cached = GetCache(artworkCache, key);
 
-  if (artworkCache.has(key))
-    return artworkCache.get(key);
+  if (cached.found) return cached.value;
 
   if (pendingArtwork.has(key))
     return pendingArtwork.get(key);
 
   const request = (async () => {
-    const params = new URLSearchParams({
-      artist,
-      album: album || '',
-      track
-    });
+    try {
+      const params = new URLSearchParams({
+        artist,
+        album: album || '',
+        track
+      });
 
-    const response = await fetch(`/.netlify/functions/artwork?${params}`);
+      const response = await fetch(
+        `/.netlify/functions/artwork?${params}`
+      );
 
-    if (!response.ok)
+      if (!response.ok) {
+        SetCache(artworkCache, key, null, NEGATIVE_CACHE_TTL);
+        return null;
+      }
+
+      const data = await response.json();
+
+      SetCache(artworkCache, key, data, ARTWORK_CACHE_TTL);
+
+      return data;
+    } catch {
+      SetCache(artworkCache, key, null, NEGATIVE_CACHE_TTL);
       return null;
-
-    const data = await response.json();
-
-    artworkCache.set(key, data);
-    return data;
+    }
   })();
 
   pendingArtwork.set(key, request);
