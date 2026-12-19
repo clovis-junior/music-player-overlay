@@ -1394,6 +1394,7 @@ $player-equalizer-gap: 2px;
     height: 100%;
     display: flex;
     flex-wrap: nowrap;
+    flex-direction: column;
     justify-content: center;
     overflow: hidden;
     gap: 6px;
@@ -1490,9 +1491,5 @@ $player-equalizer-gap: 2px;
       top: 50%;
       left: 0;
     }
-  }
-
-  &:not(.ultra) .music_infos {
-    flex-direction: column;
   }
 }
