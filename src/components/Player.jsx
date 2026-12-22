@@ -76,7 +76,7 @@ export default function Player({ options = {} }) {
   }, [music?.albumCover, options?.theme]);
 
   useEffect(() => {
-    if (music?.isPlaying) return;
+    if (music?.isPlaying || options?.neverSleep) return;
 
     const timer = setTimeout(() => {
       console.log('Sleeping...');
