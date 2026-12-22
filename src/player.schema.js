@@ -336,6 +336,14 @@ const playerSchema = {
       category: 'Theme'
     }
   },
+  neverSleep: {
+    type: 'boolean',
+    default: false,
+    ui: {
+      label: 'Never hide (Sleep)',
+      category: 'General'
+    }
+  },
   sleepAfter: {
     type: 'number',
     default: 10,
